@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Highway English 2D – English Level 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .vehicle-card {
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .vehicle-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .vehicle-card.selected {
+            border-color: #1e293b;
+            background-color: #ffffff;
+            box-shadow: 0 6px 0 #1e293b;
+        }
+
+        .garage-bg {
+            background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 38%, #dcfce7 38.5%, #bbf7d0 100%);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden bg-[#dbeafe] text-slate-900">
+
+    <!-- TOP GAMEPLAY HUD (Hidden on Start Screen) -->
+    <header id="gameHud" class="hidden shrink-0 bg-white border-b border-slate-200 px-3 py-2 sm:px-6 sm:py-2.5 flex items-center justify-between gap-2 z-20 shadow-xs">
+        <div class="flex items-center gap-3 sm:gap-5">
+            <div>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Score</span>
+                <span id="hudScore" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">0</span>
+            </div>
+            <div>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Distance</span>
+                <span class="text-sm sm:text-base font-extrabold text-slate-800 tabular-nums"><span id="hudDistance">0.0</span> km</span>
+            </div>
+            <div>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Speed</span>
+                <span class="text-sm sm:text-base font-extrabold text-blue-700 tabular-nums"><span id="hudSpeed">0</span> km/h</span>
+            </div>
+            <div>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">English Quiz</span>
+                <span id="hudEnglishCount" class="text-sm sm:text-base font-extrabold text-emerald-600 tabular-nums">0 / 0</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <span id="hudShieldBadge" class="hidden px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold">
+                🛡️ Shield
+            </span>
+            <span id="hudVehiclePill" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                Compact Car (XS)
+            </span>
+            <div id="hudLives" class="text-sm sm:text-base tracking-tight" title="Durability">❤️❤️❤️</div>
+            <button id="pauseBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer">
+                ⏸ Pause
+            </button>
+            <button id="restartBtn" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer">
+                ↻ Restart
+            </button>
+            <button id="muteBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs cursor-pointer" title="Toggle Sound">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <main class="relative flex-1 w-full h-full overflow-hidden">
+        <!-- 1. START SCREEN & 2D VEHICLE GARAGE -->
+        <section id="startScreen" class="relative w-full h-full overflow-y-auto px-4 py-6 sm:px-8 sm:py-9 flex flex-col items-center justify-between garage-bg z-20">
+            <!-- Illustrated Scenic Highway Backdrop -->
+            <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+                <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#bae6fd" />
+                            <stop offset="55%" stop-color="#e0f2fe" />
+                            <stop offset="100%" stop-color="#f0f9ff" />
+                        </linearGradient>
+                        <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#65a34e" />
+                            <stop offset="100%" stop-color="#4d8239" />
+                        </linearGradient>
+                        <linearGradient id="asphaltGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#475569" />
+                            <stop offset="100%" stop-color="#1e293b" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Sky -->
+                    <rect width="1440" height="420" fill="url(#skyGrad)" />
+
+                    <!-- Soft Horizon Clouds -->
+                    <g fill="#ffffff" opacity="0.72">
+                        <ellipse cx="260" cy="135" rx="95" ry="24" />
+                        <ellipse cx="320" cy="128" rx="65" ry="20" />
+                        <ellipse cx="1120" cy="115" rx="110" ry="26" />
+                        <ellipse cx="1050" cy="124" rx="60" ry="18" />
+                    </g>
+
+                    <!-- Distant Rolling Hills -->
+                    <path d="M0,360 Q280,275 580,345 T1160,330 T1440,350 L1440,440 L0,440 Z" fill="#86b874" />
+                    <path d="M0,385 Q380,320 760,375 T1440,360 L1440,460 L0,460 Z" fill="#73a660" />
+
+                    <!-- Main Country Meadow -->
+                    <rect y="385" width="1440" height="515" fill="url(#meadowGrad)" />
+
+                    <!-- Subtle Grass Mowing Bands -->
+                    <polygon points="0,460 1440,460 1440,515 0,515" fill="#5b9346" opacity="0.55" />
+                    <polygon points="0,585 1440,585 1440,655 0,655" fill="#5b9346" opacity="0.55" />
+                    <polygon points="0,735 1440,735 1440,825 0,825" fill="#5b9346" opacity="0.55" />
+
+                    <!-- Winding Perspective Highway Toward Horizon -->
+                    <!-- Gravel Shoulders -->
+                    <path d="M694,385 C690,480 610,590 360,900 L1080,900 C830,590 750,480 746,385 Z" fill="#cbd5e1" />
+                    <!-- Dark Asphalt Roadbed -->
+                    <path d="M700,385 C696,480 622,590 390,900 L1050,900 C818,590 744,480 740,385 Z" fill="url(#asphaltGrad)" />
+
+                    <!-- White Outer Edge Lines -->
+                    <path d="M703,385 C699,480 627,590 404,900" fill="none" stroke="#f8fafc" stroke-width="4" opacity="0.9" />
+                    <path d="M737,385 C741,480 813,590 1036,900" fill="none" stroke="#f8fafc" stroke-width="4" opacity="0.9" />
+
+                    <!-- Center Highway Dashed Lines -->
+                    <path d="M720,385 C720,485 720,610 720,900" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="22 24" opacity="0.85" />
+
+                    <!-- Roadside Stylized Trees -->
+                    <g fill="#3a6b29">
+                        <circle cx="170" cy="445" r="28" />
+                        <circle cx="145" cy="462" r="22" />
+                        <circle cx="1265" cy="455" r="32" />
+                        <circle cx="1300" cy="472" r="24" />
+                        <circle cx="110" cy="690" r="38" />
+                        <circle cx="1335" cy="710" r="40" />
+                    </g>
+                    <g fill="#4c8537">
+                        <circle cx="166" cy="440" r="24" />
+                        <circle cx="1260" cy="450" r="28" />
+                        <circle cx="105" cy="684" r="33" />
+                        <circle cx="1330" cy="704" r="35" />
+                    </g>
+
+                    <!-- Classic Highway Route Sign on Right Shoulder -->
+                    <g transform="translate(1135, 525)">
+                        <rect x="24" y="34" width="5" height="46" fill="#475569" />
+                        <rect x="0" y="0" width="54" height="38" rx="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.5" />
+                        <text x="27" y="16" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="8" font-weight="800">HWY</text>
+                        <text x="27" y="29" text-anchor="middle" fill="#fef08a" font-family="Inter, sans-serif" font-size="11" font-weight="800">EN-1</text>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="relative z-10 max-w-5xl w-full mx-auto flex flex-col gap-6 bg-white/88 backdrop-blur-md border-2 border-slate-900/15 rounded-2xl p-5 sm:p-7 shadow-xl">
+                
+                <!-- Editorial Indie Game Header -->
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-slate-200 pb-5">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.18em] text-blue-700 mb-1.5">
+                            English Level 1 • 2D Highway Edition
+                        </p>
+                        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
+                            Highway English
+                        </h1>
+                        <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-xl">
+                            Pick a vehicle, steer through winding country roads, and pass the blue <span class="font-semibold text-blue-700">English Quiz</span> checkpoints along the way.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-4 shrink-0">
+                        <div class="sm:text-right bg-slate-100/90 px-4 py-2.5 rounded-xl border border-slate-200">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Best Run</span>
+                            <strong id="menuHighScore" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0 pts</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5 Vehicles Selection Grid -->
+                <div>
+                    <div class="flex items-baseline justify-between mb-3">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">
+                            Choose Your Vehicle
+                        </h2>
+                        <span class="text-xs font-medium text-slate-500">5 models • Different sizes & handling</span>
+                    </div>
+
+                    <div id="vehicleGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                        <!-- Vehicle cards injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Bottom Controls & Start Bar -->
+                <div class="pt-4 border-t-2 border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="w-full sm:w-auto bg-slate-900/95 text-slate-100 px-4 py-2.5 rounded-xl border border-slate-700 shadow-sm flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2 text-xs">
+                        <span class="flex items-center gap-1.5">
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-white font-bold text-[11px] shadow-2xs">A / D</kbd>
+                            <span class="text-slate-400">or</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-white font-bold text-[11px] shadow-2xs">◀ ▶</kbd>
+                            <span class="font-medium text-slate-200">Steer</span>
+                        </span>
+                        <span class="text-slate-600 hidden sm:inline">|</span>
+                        <span class="flex items-center gap-1.5">
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-emerald-300 font-bold text-[11px] shadow-2xs">W</kbd>
+                            <span class="text-slate-400">or</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-emerald-300 font-bold text-[11px] shadow-2xs">▲</kbd>
+                            <span class="font-medium text-slate-200">Accelerate</span>
+                        </span>
+                        <span class="text-slate-600 hidden sm:inline">|</span>
+                        <span class="flex items-center gap-1.5">
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-rose-300 font-bold text-[11px] shadow-2xs">S</kbd>
+                            <span class="text-slate-400">or</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-rose-300 font-bold text-[11px] shadow-2xs">▼</kbd>
+                            <span class="font-medium text-slate-200">Brake</span>
+                        </span>
+                    </div>
+
+                    <button id="startGameBtn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-900 hover:bg-blue-700 active:translate-y-0.5 text-white font-bold text-sm tracking-wide transition cursor-pointer shadow-sm shrink-0">
+                        Start Driving →
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 2. 2D TOP-DOWN GAMEPLAY CANVAS -->
+        <div id="canvasContainer" class="hidden relative w-full h-full flex items-center justify-center bg-[#5c8d46]">
+            <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+            <!-- Subtle Toast Notification -->
+            <div id="toastBanner" class="hidden absolute top-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white/95 text-slate-800 border border-slate-200 shadow-lg text-xs sm:text-sm font-semibold z-20 pointer-events-none transition-opacity">
+            </div>
+
+            <!-- Pause Overlay -->
+            <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-20 p-4">
+                <div class="bg-white rounded-2xl p-6 max-w-sm w-full text-center shadow-xl border border-slate-200">
+                    <h3 class="text-xl font-bold text-slate-900 mb-1">Game Paused</h3>
+                    <p class="text-sm text-slate-500 mb-5">Take a breather or resume driving whenever you are ready.</p>
+                    <div class="flex flex-col gap-2.5">
+                        <button id="resumeBtn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm cursor-pointer">
+                            Resume Driving
+                        </button>
+                        <button id="pauseToMenuBtn" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm cursor-pointer">
+                            Change Vehicle / Garage
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile / Touch On-Screen Buttons -->
+            <div class="sm:hidden absolute bottom-4 inset-x-4 flex items-end justify-between gap-3 z-20 pointer-events-none">
+                <!-- Left / Right Steering -->
+                <div class="flex gap-2 pointer-events-auto">
+                    <button id="btnLeft" class="w-16 h-14 rounded-2xl bg-white/90 active:bg-blue-100 border border-slate-300 shadow-md text-slate-800 font-bold text-xl flex items-center justify-center">
+                        ◀
+                    </button>
+                    <button id="btnRight" class="w-16 h-14 rounded-2xl bg-white/90 active:bg-blue-100 border border-slate-300 shadow-md text-slate-800 font-bold text-xl flex items-center justify-center">
+                        ▶
+                    </button>
+                </div>
+
+                <!-- Brake / Accelerate Pedals -->
+                <div class="flex gap-2 pointer-events-auto">
+                    <button id="btnBrake" class="px-3.5 h-14 rounded-2xl bg-rose-50/95 active:bg-rose-200 border border-rose-300 shadow-md text-rose-800 font-bold text-xs flex flex-col items-center justify-center">
+                        <span>▼</span>
+                        <span>BRAKE</span>
+                    </button>
+                    <button id="btnGas" class="px-4 h-14 rounded-2xl bg-emerald-50/95 active:bg-emerald-200 border border-emerald-300 shadow-md text-emerald-800 font-bold text-xs flex flex-col items-center justify-center">
+                        <span>▲</span>
+                        <span>GAS</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. ENGLISH LEVEL 1 QUIZ MODAL -->
+        <section id="quizModal" class="hidden absolute inset-0 z-30 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span id="quizCategory" class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
+                        Vocabulary • English Level 1
+                    </span>
+                    <span class="text-xs font-medium text-slate-400">Checkpoint (Keys 1–4)</span>
+                </div>
+
+                <h3 id="quizQuestion" class="text-base sm:text-lg font-bold text-slate-900 mb-4 leading-snug">
+                    Loading question...
+                </h3>
+
+                <div id="quizOptions" class="grid grid-cols-1 gap-2.5">
+                    <!-- Options injected here -->
+                </div>
+
+                <div id="quizExplanation" class="hidden mt-4 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+
+                <button id="continueAfterQuizBtn" class="hidden mt-4 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
+                    Continue Driving (Enter / Space) →
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. END OF RUN & LEARNING SUMMARY -->
+        <section id="gameOverScreen" class="hidden absolute inset-0 z-30 bg-slate-100/95 backdrop-blur-sm p-4 sm:p-6 flex items-center justify-center overflow-y-auto">
+            <div class="w-full max-w-xl rounded-2xl bg-white border border-slate-200 p-6 sm:p-7 soft-shadow">
+                <div class="text-center mb-5">
+                    <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold mb-2">
+                        Run Complete
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Trip Summary</h2>
+                    <p id="gameOverVehicleText" class="text-xs sm:text-sm text-slate-500 mt-1">Vehicle: Compact Car (XS)</p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <div class="text-[11px] font-semibold uppercase text-slate-400">Score</div>
+                        <div id="finalScore" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <div class="text-[11px] font-semibold uppercase text-slate-400">Distance</div>
+                        <div id="finalDistance" class="text-lg sm:text-xl font-extrabold text-slate-800 mt-0.5">0.0 km</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <div class="text-[11px] font-semibold uppercase text-slate-400">Best Score</div>
+                        <div id="finalHighScore" class="text-lg sm:text-xl font-extrabold text-blue-600 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <div class="text-[11px] font-semibold uppercase text-slate-400">English Quiz</div>
+                        <div id="finalEnglishStats" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5">0 / 0</div>
+                    </div>
+                </div>
+
+                <!-- Practiced English Questions Review -->
+                <div class="mb-6">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        English Level 1 Checkpoint Review
+                    </h3>
+                    <div id="englishSummaryList" class="max-h-48 overflow-y-auto space-y-2 pr-1 text-xs">
+                        <!-- Summary rows injected here -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="playAgainBtn" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition cursor-pointer">
+                        Drive Again
+                    </button>
+                    <button id="changeVehicleBtn" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition cursor-pointer">
+                        Change Vehicle
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * HIGHWAY ENGLISH 2D – English Level 1 (English 5)
+         * A clean 2D top-down daylight driving game featuring 5 scaled vehicles,
+         * active acceleration and braking, a curving country highway,
+         * and English Level 1 (CEFR B1) quiz checkpoints.
+         */
+
+        // ==========================================
+        // 1. SOFT SOUND EFFECTS (Web Audio API)
+        // ==========================================
+        class GentleSound {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            play(freq, type, duration, vol = 0.08, endFreq = null) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (endFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {
+                    // Ignore restricted audio errors
+                }
+            }
+
+            select() { this.play(440, 'sine', 0.08, 0.06, 520); }
+            quizOpen() { this.play(523.25, 'sine', 0.14, 0.09, 659.25); }
+            correct() {
+                this.play(523.25, 'sine', 0.12, 0.1);
+                setTimeout(() => this.play(659.25, 'sine', 0.18, 0.1), 110);
+            }
+            wrong() { this.play(260, 'triangle', 0.18, 0.08, 210); }
+            bump() { this.play(150, 'triangle', 0.22, 0.14, 70); }
+            splash() { this.play(320, 'sine', 0.16, 0.07, 180); }
+        }
+
+        const sound = new GentleSound();
+
+        // ==========================================
+        // 2. FIVE DISTINCT 2D VEHICLES (Models & Sizes)
+        // ==========================================
+        const VEHICLES = [
+            {
+                id: 'compact',
+                sizeCode: 'XS',
+                name: 'Compact Car',
+                subtitle: 'Nimble & Quick',
+                width: 34,
+                height: 60,
+                cruiseSpeed: 5.8,
+                minSpeed: 2.6,
+                maxSpeed: 9.2,
+                accelRate: 0.042,
+                brakeRate: 0.14,
+                steerSpeed: 6.8,
+                maxLives: 3,
+                bodyColor: '#0284c7',     // Sky Blue
+                roofColor: '#38bdf8',
+                description: 'Nimble city hatchback with a tiny hitbox, quick steering, and short braking distance.',
+                bars: { size: 1, agility: 5, durability: 3, topSpeed: 3 }
+            },
+            {
+                id: 'sedan',
+                sizeCode: 'S',
+                name: 'Sport Sedan',
+                subtitle: 'High Top Speed',
+                width: 38,
+                height: 72,
+                cruiseSpeed: 6.5,
+                minSpeed: 3.0,
+                maxSpeed: 11.4,
+                accelRate: 0.050,
+                brakeRate: 0.13,
+                steerSpeed: 6.4,
+                maxLives: 3,
+                bodyColor: '#dc2626',     // Crimson Red
+                roofColor: '#ef4444',
+                description: 'Sleek coupe with the highest top speed on straightaways and crisp handling.',
+                bars: { size: 2, agility: 4, durability: 3, topSpeed: 5 }
+            },
+            {
+                id: 'suv',
+                sizeCode: 'M',
+                name: 'Ranger SUV',
+                subtitle: 'Steady All-Rounder',
+                width: 44,
+                height: 80,
+                cruiseSpeed: 6.0,
+                minSpeed: 2.8,
+                maxSpeed: 9.6,
+                accelRate: 0.034,
+                brakeRate: 0.11,
+                steerSpeed: 5.7,
+                maxLives: 4,
+                bodyColor: '#059669',     // Emerald Green
+                roofColor: '#10b981',
+                description: 'Balanced ground clearance, steady grip in curves, and 4 durability hearts.',
+                bars: { size: 3, agility: 3, durability: 4, topSpeed: 4 }
+            },
+            {
+                id: 'van',
+                sizeCode: 'L',
+                name: 'Delivery Van',
+                subtitle: 'Wide & Heavy',
+                width: 48,
+                height: 94,
+                cruiseSpeed: 5.6,
+                minSpeed: 2.5,
+                maxSpeed: 8.6,
+                accelRate: 0.025,
+                brakeRate: 0.085,
+                steerSpeed: 5.0,
+                maxLives: 4,
+                bodyColor: '#f8fafc',     // Crisp White
+                roofColor: '#e2e8f0',
+                description: 'Wide cargo van with heavier braking distance—plan lane changes ahead of curves.',
+                bars: { size: 4, agility: 2, durability: 4, topSpeed: 3 }
+            },
+            {
+                id: 'bus',
+                sizeCode: 'XL',
+                name: 'City Express Bus',
+                subtitle: 'Long & Tough',
+                width: 54,
+                height: 122,
+                cruiseSpeed: 5.2,
+                minSpeed: 2.3,
+                maxSpeed: 8.0,
+                accelRate: 0.019,
+                brakeRate: 0.065,
+                steerSpeed: 4.5,
+                maxLives: 5,
+                bodyColor: '#d97706',     // Transit Amber
+                roofColor: '#f59e0b',
+                description: 'Long, wide passenger bus requiring early braking in bends, built with 5 hearts.',
+                bars: { size: 5, agility: 1, durability: 5, topSpeed: 2 }
+            }
+        ];
+
+        // ==========================================
+        // 3. ENGLISH LEVEL 1 (CEFR B1 / ENGLISH 5) QUESTIONS
+        // ==========================================
+        const ENGLISH_QUESTIONS = [
+            {
+                category: 'False Friends • Vocabulary',
+                question: 'What does the English word "actually" mean in a sentence like "I actually prefer taking the train"?',
+                options: ['Currently / right now', 'In fact / really', 'Suddenly', 'Temporarily'],
+                correctIndex: 1,
+                explanation: '"Actually" means "in fact" or "really" (not "currently", which refers to the present time).'
+            },
+            {
+                category: 'False Friends • Vocabulary',
+                question: 'Choose the best meaning of "eventually": "After two wrong turns, we eventually reached the coast."',
+                options: ['Possibly / maybe', 'In the end / finally', 'Immediately', 'Accidentally'],
+                correctIndex: 1,
+                explanation: '"Eventually" means "finally" or "in the end" after a period of time or effort.'
+            },
+            {
+                category: 'False Friends • Vocabulary',
+                question: 'What is "fabric" in English?',
+                options: ['A large industrial building', 'Cloth or woven textile material', 'A metal tool', 'A wooden bridge'],
+                correctIndex: 1,
+                explanation: '"Fabric" means cloth or textile material. A building where goods are manufactured is a "factory".'
+            },
+            {
+                category: 'False Friends • Vocabulary',
+                question: 'If someone describes a teacher or friend as "sympathetic", what are they like?',
+                options: ['Understanding and caring about others’ feelings', 'Always telling funny jokes', 'Very strict and formal', 'Famous and popular'],
+                correctIndex: 0,
+                explanation: '"Sympathetic" means showing empathy, care, and understanding when someone has a problem.'
+            },
+            {
+                category: 'False Friends • Vocabulary',
+                question: 'Where do you go if you want to borrow a book without buying it?',
+                options: ['A bookshop', 'A library', 'A stationery store', 'A newsstand'],
+                correctIndex: 1,
+                explanation: 'A "library" is where you borrow books for free; a "bookshop" (or bookstore) is where you buy them.'
+            },
+            {
+                category: 'Grammar • Subject–Verb Agreement',
+                question: 'Choose the correct form: "_____ your brother know how to drive a manual car?"',
+                options: ['Do', 'Does', 'Is', 'Have'],
+                correctIndex: 1,
+                explanation: '"Your brother" is third-person singular (he), so the question requires "Does".'
+            },
+            {
+                category: 'Grammar • Subject–Verb Agreement',
+                question: 'Complete the sentence: "The students _____ already handed in their English essays."',
+                options: ['has', 'have', 'having', 'was'],
+                correctIndex: 1,
+                explanation: '"The students" is a plural subject, so it takes the plural auxiliary verb "have".'
+            },
+            {
+                category: 'Grammar • Irregular Verbs',
+                question: 'Select the correct past simple verb: "Last weekend, we _____ along the scenic coast road."',
+                options: ['drive', 'drove', 'driven', 'driving'],
+                correctIndex: 1,
+                explanation: 'The irregular verb "drive" conjugates as drive – drove – driven. "Last weekend" calls for past simple: "drove".'
+            },
+            {
+                category: 'Grammar • Irregular Verbs',
+                question: 'Fill in the blank: "I have never _____ such heavy fog on the highway before."',
+                options: ['see', 'saw', 'seen', 'seeing'],
+                correctIndex: 2,
+                explanation: 'After "have" (present perfect tense), use the past participle form: "seen".'
+            },
+            {
+                category: 'Grammar • Prepositions',
+                question: 'Which preposition completes the phrase? "I am really looking forward _____ the summer holidays."',
+                options: ['at', 'for', 'to', 'on'],
+                correctIndex: 2,
+                explanation: 'The fixed phrasal verb is always "look forward to" (followed by a noun or -ing verb).'
+            },
+            {
+                category: 'Grammar • Prepositions',
+                question: 'Choose the right preposition: "My flight arrives _____ Monday morning _____ 8:30 AM."',
+                options: ['in / on', 'on / at', 'at / in', 'on / in'],
+                correctIndex: 1,
+                explanation: 'Use "on" for specific days ("on Monday morning") and "at" for exact clock times ("at 8:30 AM").'
+            },
+            {
+                category: 'Grammar • Adjectives vs. Adverbs',
+                question: 'Choose the correct word: "Because the road was icy, she drove very _____."',
+                options: ['careful', 'carefully', 'carefulness', 'more careful'],
+                correctIndex: 1,
+                explanation: 'An adverb ("carefully") is needed to describe how the action verb ("drove") was performed.'
+            },
+            {
+                category: 'Everyday Idioms • Expressions',
+                question: 'What does the idiom "a piece of cake" mean?',
+                options: ['Something very easy to do', 'A pleasant birthday surprise', 'A difficult decision', 'A waste of time'],
+                correctIndex: 0,
+                explanation: 'If a test or task is "a piece of cake", it is effortless and very easy to complete.'
+            },
+            {
+                category: 'Everyday Idioms • Expressions',
+                question: 'If your teammate says they are feeling "under the weather", what do they mean?',
+                options: ['They forgot their umbrella', 'They feel slightly ill or unwell', 'They love rainy days', 'They are stuck in traffic'],
+                correctIndex: 1,
+                explanation: 'Feeling "under the weather" is a common English idiom meaning slightly sick, tired, or unwell.'
+            },
+            {
+                category: 'Everyday Idioms • Expressions',
+                question: 'Before a school play or driving test, a friend says "Break a leg!" What do they mean?',
+                options: ['Be very careful not to fall', 'Good luck!', 'Hurry up or you will be late', 'Take a long rest'],
+                correctIndex: 1,
+                explanation: '"Break a leg!" is an encouraging idiom used to wish someone good luck before a performance or challenge.'
+            },
+            {
+                category: 'Grammar • Homophones',
+                question: 'Choose the correct word: "_____ parked their delivery van right outside the main entrance."',
+                options: ['There', 'Their', "They're", 'Theres'],
+                correctIndex: 2,
+                explanation: '"They\'re" is the contraction of "They are" ("They are parked...").'
+            }
+        ];
+
+        // ==========================================
+        // 4. GAME STATE & REFERENCES
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let selectedVehicle = VEHICLES[0];
+        let highScore = parseInt(localStorage.getItem('highway_english_2d_highscore') || '0', 10);
+
+        const state = {
+            running: false,
+            paused: false,
+            pausedForQuiz: false,
+            score: 0,
+            lives: 3,
+            maxLives: 3,
+            hasShield: false,
+            slowTimer: 0,
+            offRoadTimer: 0,
+            invulnerableTimer: 0,
+            currentSpeed: 6.0,
+            isBraking: false,
+            isAccelerating: false,
+            worldDistance: 0,
+            difficultyScale: 1.0,
+            player: {
+                x: 0,
+                y: 0,
+                width: 34,
+                height: 60,
+                tilt: 0
+            },
+            keys: {
+                left: false,
+                right: false,
+                up: false,
+                down: false
+            },
+            obstacles: [],
+            quizzes: [],
+            sceneryTrees: [],
+            windLines: [],
+            spawnTimer: 0,
+            quizSpawnTimer: 160,
+            usedQuestions: [],
+            practicedQuestions: []
+        };
+
+        // DOM Elements
+        const startScreen = document.getElementById('startScreen');
+        const gameHud = document.getElementById('gameHud');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const quizModal = document.getElementById('quizModal');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+
+        // ==========================================
+        // 5. TOP-DOWN 2D VEHICLE ILLUSTRATION
+        // ==========================================
+        function drawTopDownVehicle(context, v, x, y, width, height, options = {}) {
+            const { hasShield = false, tilt = 0, isTraffic = false, isBraking = false, isAccelerating = false } = options;
+
+            context.save();
+            context.translate(x, y);
+            context.rotate(tilt);
+
+            // Soft protective bubble if shield is active
+            if (hasShield) {
+                context.beginPath();
+                context.ellipse(0, 0, width * 0.85, height * 0.65, 0, 0, Math.PI * 2);
+                context.fillStyle = 'rgba(14, 165, 233, 0.14)';
+                context.fill();
+                context.lineWidth = 2;
+                context.strokeStyle = 'rgba(2, 132, 199, 0.65)';
+                context.stroke();
+            }
+
+            // 1. Directional Drop Shadow on Asphalt
+            context.fillStyle = 'rgba(15, 23, 42, 0.28)';
+            context.beginPath();
+            context.roundRect(-width / 2 + 5, -height / 2 + 6, width, height, v.id === 'bus' ? 6 : 10);
+            context.fill();
+
+            // 2. Tires peeking slightly from wheel arches
+            context.fillStyle = '#1e293b';
+            const tireW = 4;
+            const tireH = 12;
+            context.fillRect(-width / 2 - 2, -height * 0.34, tireW, tireH);
+            context.fillRect(width / 2 - 2, -height * 0.34, tireW, tireH);
+            context.fillRect(-width / 2 - 2, height * 0.22, tireW, tireH);
+            context.fillRect(width / 2 - 2, height * 0.22, tireW, tireH);
+            if (v.id === 'bus') {
+                context.fillRect(-width / 2 - 2, height * 0.04, tireW, tireH);
+                context.fillRect(width / 2 - 2, height * 0.04, tireW, tireH);
+            }
+
+            // 3. Side Mirrors
+            context.fillStyle = v.bodyColor;
+            context.strokeStyle = '#334155';
+            context.lineWidth = 1;
+            const mirrorY = -height * 0.22;
+            context.beginPath();
+            context.roundRect(-width / 2 - 5, mirrorY, 5, 4, 1.5);
+            context.roundRect(width / 2, mirrorY, 5, 4, 1.5);
+            context.fill();
+            context.stroke();
+
+            // 4. Main Car Body
+            const cornerRadius = v.id === 'bus' ? 6 : (v.id === 'van' ? 8 : 11);
+            context.fillStyle = v.bodyColor;
+            context.beginPath();
+            context.roundRect(-width / 2, -height / 2, width, height, cornerRadius);
+            context.fill();
+
+            context.lineWidth = 1.5;
+            context.strokeStyle = isTraffic ? '#475569' : '#1e293b';
+            context.stroke();
+
+            // 5. Vehicle-specific Roof, Windows & Details
+            if (v.id === 'compact') {
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.roundRect(-width * 0.38, -height * 0.26, width * 0.76, height * 0.18, 4);
+                context.fill();
+
+                context.fillStyle = v.roofColor;
+                context.beginPath();
+                context.roundRect(-width * 0.36, -height * 0.06, width * 0.72, height * 0.34, 5);
+                context.fill();
+
+                context.fillStyle = '#1e293b';
+                context.fillRect(-width * 0.32, height * 0.30, width * 0.64, height * 0.10);
+            } else if (v.id === 'sedan') {
+                context.strokeStyle = 'rgba(0,0,0,0.15)';
+                context.beginPath();
+                context.moveTo(-width * 0.25, -height * 0.44);
+                context.lineTo(-width * 0.22, -height * 0.24);
+                context.moveTo(width * 0.25, -height * 0.44);
+                context.lineTo(width * 0.22, -height * 0.24);
+                context.stroke();
+
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.roundRect(-width * 0.39, -height * 0.24, width * 0.78, height * 0.17, 4);
+                context.fill();
+
+                context.fillStyle = v.roofColor;
+                context.beginPath();
+                context.roundRect(-width * 0.37, -height * 0.05, width * 0.74, height * 0.28, 4);
+                context.fill();
+
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.roundRect(-width * 0.35, height * 0.25, width * 0.70, height * 0.12, 3);
+                context.fill();
+            } else if (v.id === 'suv') {
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.roundRect(-width * 0.40, -height * 0.25, width * 0.80, height * 0.15, 3);
+                context.fill();
+
+                context.fillStyle = v.roofColor;
+                context.fillRect(-width * 0.38, -height * 0.08, width * 0.76, height * 0.42);
+
+                context.fillStyle = '#334155';
+                context.fillRect(-width * 0.32, -height * 0.05, 2.5, height * 0.36);
+                context.fillRect(width * 0.32 - 2.5, -height * 0.05, 2.5, height * 0.36);
+
+                context.fillStyle = '#1e293b';
+                context.fillRect(-width * 0.34, height * 0.36, width * 0.68, height * 0.08);
+            } else if (v.id === 'van') {
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.roundRect(-width * 0.41, -height * 0.36, width * 0.82, height * 0.13, 3);
+                context.fill();
+
+                context.fillStyle = v.roofColor;
+                context.fillRect(-width * 0.42, -height * 0.20, width * 0.84, height * 0.64);
+                context.strokeStyle = '#cbd5e1';
+                context.lineWidth = 1.5;
+                for (let ry = -height * 0.10; ry <= height * 0.35; ry += 14) {
+                    context.beginPath();
+                    context.moveTo(-width * 0.36, ry);
+                    context.lineTo(width * 0.36, ry);
+                    context.stroke();
+                }
+            } else if (v.id === 'bus') {
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.roundRect(-width * 0.43, -height * 0.45, width * 0.86, height * 0.10, 3);
+                context.fill();
+
+                context.fillStyle = v.roofColor;
+                context.fillRect(-width * 0.42, -height * 0.32, width * 0.84, height * 0.76);
+
+                context.fillStyle = '#fef3c7';
+                context.strokeStyle = '#b45309';
+                context.lineWidth = 1;
+                context.fillRect(-width * 0.26, -height * 0.22, width * 0.52, 18);
+                context.strokeRect(-width * 0.26, -height * 0.22, width * 0.52, 18);
+
+                context.fillRect(-width * 0.22, height * 0.04, width * 0.44, 14);
+                context.strokeRect(-width * 0.22, height * 0.04, width * 0.44, 14);
+
+                context.fillRect(-width * 0.22, height * 0.24, width * 0.44, 14);
+                context.strokeRect(-width * 0.22, height * 0.24, width * 0.44, 14);
+            }
+
+            // 6. Headlights & Taillights (with active brake glow)
+            context.fillStyle = '#fef08a';
+            context.fillRect(-width * 0.36, -height / 2, 7, 3);
+            context.fillRect(width * 0.36 - 7, -height / 2, 7, 3);
+
+            if (isAccelerating && !isTraffic) {
+                context.fillStyle = 'rgba(226, 232, 240, 0.55)';
+                context.beginPath();
+                context.arc(-width * 0.25, height / 2 + 6, 3.5, 0, Math.PI * 2);
+                context.arc(-width * 0.28, height / 2 + 12, 2.2, 0, Math.PI * 2);
+                context.fill();
+            }
+
+            if (isBraking && !isTraffic) {
+                context.fillStyle = 'rgba(239, 68, 68, 0.38)';
+                context.beginPath();
+                context.ellipse(-width * 0.32, height / 2 + 2, 10, 6, 0, 0, Math.PI * 2);
+                context.ellipse(width * 0.32, height / 2 + 2, 10, 6, 0, 0, Math.PI * 2);
+                context.fill();
+
+                context.fillStyle = '#ff2a2a';
+                context.fillRect(-width * 0.38, height / 2 - 4, 9, 4.5);
+                context.fillRect(width * 0.38 - 9, height / 2 - 4, 9, 4.5);
+            } else {
+                context.fillStyle = '#dc2626';
+                context.fillRect(-width * 0.36, height / 2 - 3, 7, 3);
+                context.fillRect(width * 0.36 - 7, height / 2 - 3, 7, 3);
+            }
+
+            context.restore();
+        }
+
+        // ==========================================
+        // 5B. 3D THREE-QUARTER GARAGE PREVIEW ILLUSTRATIONS
+        // ==========================================
+        function drawIsometric3DVehicle(context, v, canvasW, canvasH) {
+            context.clearRect(0, 0, canvasW, canvasH);
+            context.save();
+
+            // Project 3D vehicle-space coordinates (x: width, y: height up, z: length forward)
+            // into a crisp 3/4 isometric perspective
+            const scaleMap = {
+                compact: 0.92,
+                sedan: 0.92,
+                suv: 0.90,
+                van: 0.86,
+                bus: 0.72
+            };
+            const s = scaleMap[v.id] || 0.9;
+
+            const halfW = (v.width * 0.62) * s;
+            const halfL = (v.height * 0.64) * s;
+            const bodyH = (v.id === 'bus' ? 28 : v.id === 'van' ? 25 : v.id === 'suv' ? 20 : 15) * s;
+            const cabinH = (v.id === 'bus' ? 0 : v.id === 'van' ? 0 : v.id === 'suv' ? 13 : 11) * s;
+
+            const originX = canvasW * 0.50;
+            const originY = canvasH * 0.63 + (v.id === 'bus' ? 5 : 2);
+
+            const proj = (x, y, z) => ({
+                x: originX + (x * 0.86 - z * 0.62),
+                y: originY + (x * 0.34 + z * 0.36 - y)
+            });
+
+            const poly = (pts, fill, stroke = '#1e293b', lw = 1.3) => {
+                context.beginPath();
+                pts.forEach((p, i) => (i === 0 ? context.moveTo(p.x, p.y) : context.lineTo(p.x, p.y)));
+                context.closePath();
+                if (fill) {
+                    context.fillStyle = fill;
+                    context.fill();
+                }
+                if (stroke) {
+                    context.strokeStyle = stroke;
+                    context.lineWidth = lw;
+                    context.lineJoin = 'round';
+                    context.stroke();
+                }
+            };
+
+            const shadeColor = (hex, percent) => {
+                const num = parseInt(hex.replace('#', ''), 16);
+                const r = Math.min(255, Math.max(0, (num >> 16) + percent));
+                const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00ff) + percent));
+                const b = Math.min(255, Math.max(0, (num & 0x0000ff) + percent));
+                return `rgb(${r}, ${g}, ${b})`;
+            };
+
+            const sideDark = shadeColor(v.bodyColor, -28);
+            const frontShade = shadeColor(v.bodyColor, -10);
+            const roofBright = v.roofColor;
+
+            // 1. Ground Contact Shadow
+            poly(
+                [
+                    proj(-halfW - 4, 0, halfL + 5),
+                    proj(halfW + 6, 0, halfL + 5),
+                    proj(halfW + 6, 0, -halfL - 4),
+                    proj(-halfW - 4, 0, -halfL - 4)
+                ],
+                'rgba(15, 23, 42, 0.28)',
+                null
+            );
+
+            // 2. 3D Wheels on visible right/front-facing side (+x) & front-left peek
+            const drawWheel = (wx, wz, r) => {
+                const center = proj(wx, r * 0.72, wz);
+                context.save();
+                context.translate(center.x, center.y);
+                context.rotate(0.32);
+                context.fillStyle = '#0f172a';
+                context.beginPath();
+                context.ellipse(0, 0, r * 0.65, r, 0, 0, Math.PI * 2);
+                context.fill();
+                context.strokeStyle = '#334155';
+                context.lineWidth = 1.2;
+                context.stroke();
+
+                // Alloy Rim
+                context.fillStyle = '#cbd5e1';
+                context.beginPath();
+                context.ellipse(0.6, 0, r * 0.30, r * 0.48, 0, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            };
+
+            const wheelR = (v.id === 'bus' ? 8.5 : v.id === 'suv' ? 8.2 : 7.2) * s;
+            drawWheel(-halfW + 1, halfL * 0.56, wheelR);
+
+            // 3. Lower Chassis / Main Box
+            const groundY = 4 * s;
+            const deckY = groundY + bodyH;
+
+            // Left-back hidden-ish side (-x) & Back (-z) aren't facing camera;
+            // Visible faces are Front (+z), Right Side (+x), and Top (deckY).
+            // Front Face (+z)
+            poly(
+                [
+                    proj(-halfW, groundY, halfL),
+                    proj(halfW, groundY, halfL),
+                    proj(halfW, deckY, halfL),
+                    proj(-halfW, deckY, halfL)
+                ],
+                frontShade
+            );
+
+            // Right Side Face (+x)
+            poly(
+                [
+                    proj(halfW, groundY, halfL),
+                    proj(halfW, groundY, -halfL),
+                    proj(halfW, deckY, -halfL),
+                    proj(halfW, deckY, halfL)
+                ],
+                sideDark
+            );
+
+            // Top Deck
+            poly(
+                [
+                    proj(-halfW, deckY, halfL),
+                    proj(halfW, deckY, halfL),
+                    proj(halfW, deckY, -halfL),
+                    proj(-halfW, deckY, -halfL)
+                ],
+                v.id === 'bus' || v.id === 'van' ? roofBright : v.bodyColor
+            );
+
+            // 4. Vehicle-Specific 3D Cabin, Windows & Details
+            if (v.id === 'bus') {
+                // Large panoramic front windshield (+z)
+                poly(
+                    [
+                        proj(-halfW * 0.84, groundY + bodyH * 0.44, halfL + 0.2),
+                        proj(halfW * 0.84, groundY + bodyH * 0.44, halfL + 0.2),
+                        proj(halfW * 0.82, deckY - 3 * s, halfL + 0.2),
+                        proj(-halfW * 0.82, deckY - 3 * s, halfL + 0.2)
+                    ],
+                    '#1e293b',
+                    '#0f172a',
+                    1
+                );
+
+                // Side passenger windows along +x
+                const winCount = 4;
+                const zStart = halfL * 0.78;
+                const zEnd = -halfL * 0.82;
+                const step = (zStart - zEnd) / winCount;
+                for (let i = 0; i < winCount; i++) {
+                    const wz1 = zStart - i * step - 2 * s;
+                    const wz2 = zStart - (i + 1) * step + 2 * s;
+                    poly(
+                        [
+                            proj(halfW + 0.2, groundY + bodyH * 0.48, wz1),
+                            proj(halfW + 0.2, groundY + bodyH * 0.48, wz2),
+                            proj(halfW + 0.2, deckY - 3.5 * s, wz2),
+                            proj(halfW + 0.2, deckY - 3.5 * s, wz1)
+                        ],
+                        '#1e293b',
+                        '#0f172a',
+                        0.9
+                    );
+                }
+
+                // Roof AC pods
+                [halfL * 0.35, -halfL * 0.35].forEach(rz => {
+                    poly(
+                        [
+                            proj(-halfW * 0.48, deckY + 2.5 * s, rz + 9 * s),
+                            proj(halfW * 0.48, deckY + 2.5 * s, rz + 9 * s),
+                            proj(halfW * 0.48, deckY + 2.5 * s, rz - 9 * s),
+                            proj(-halfW * 0.48, deckY + 2.5 * s, rz - 9 * s)
+                        ],
+                        '#fef3c7',
+                        '#b45309',
+                        0.9
+                    );
+                });
+            } else if (v.id === 'van') {
+                // Sloped cab front windshield
+                poly(
+                    [
+                        proj(-halfW * 0.82, groundY + bodyH * 0.48, halfL + 0.2),
+                        proj(halfW * 0.82, groundY + bodyH * 0.48, halfL + 0.2),
+                        proj(halfW * 0.78, deckY - 3 * s, halfL - 3 * s),
+                        proj(-halfW * 0.78, deckY - 3 * s, halfL - 3 * s)
+                    ],
+                    '#1e293b',
+                    '#0f172a',
+                    1
+                );
+                // Side cab window
+                poly(
+                    [
+                        proj(halfW + 0.2, groundY + bodyH * 0.48, halfL * 0.85),
+                        proj(halfW + 0.2, groundY + bodyH * 0.48, halfL * 0.32),
+                        proj(halfW + 0.2, deckY - 3.5 * s, halfL * 0.32),
+                        proj(halfW + 0.2, deckY - 3.5 * s, halfL * 0.75)
+                    ],
+                    '#1e293b',
+                    '#0f172a',
+                    0.9
+                );
+                // Cargo side panel crease
+                poly(
+                    [
+                        proj(halfW + 0.2, groundY + bodyH * 0.30, halfL * 0.20),
+                        proj(halfW + 0.2, groundY + bodyH * 0.30, -halfL * 0.86),
+                        proj(halfW + 0.2, deckY - 4 * s, -halfL * 0.86),
+                        proj(halfW + 0.2, deckY - 4 * s, halfL * 0.20)
+                    ],
+                    '#f1f5f9',
+                    '#94a3b8',
+                    0.9
+                );
+            } else {
+                // Passenger cars (Compact, Sedan, SUV) with distinct 3D greenhouse cabin
+                const cabFrontZ = v.id === 'sedan' ? halfL * 0.32 : halfL * 0.42;
+                const cabRearZ = v.id === 'sedan' ? -halfL * 0.62 : -halfL * 0.84;
+                const roofFrontZ = cabFrontZ - 11 * s;
+                const roofRearZ = v.id === 'sedan' ? cabRearZ + 9 * s : cabRearZ + 4 * s;
+                const cabW = halfW * 0.82;
+                const topY = deckY + cabinH;
+
+                // Sloped Windshield (+z)
+                poly(
+                    [
+                        proj(-cabW, deckY, cabFrontZ),
+                        proj(cabW, deckY, cabFrontZ),
+                        proj(cabW * 0.92, topY, roofFrontZ),
+                        proj(-cabW * 0.92, topY, roofFrontZ)
+                    ],
+                    '#1e293b'
+                );
+
+                // Side Windows (+x)
+                poly(
+                    [
+                        proj(cabW, deckY, cabFrontZ),
+                        proj(cabW, deckY, cabRearZ),
+                        proj(cabW * 0.92, topY, roofRearZ),
+                        proj(cabW * 0.92, topY, roofFrontZ)
+                    ],
+                    '#0f172a'
+                );
+
+                // Cabin Roof
+                poly(
+                    [
+                        proj(-cabW * 0.92, topY, roofFrontZ),
+                        proj(cabW * 0.92, topY, roofFrontZ),
+                        proj(cabW * 0.92, topY, roofRearZ),
+                        proj(-cabW * 0.92, topY, roofRearZ)
+                    ],
+                    roofBright
+                );
+            }
+
+            // 5. Front Grille & Headlights (+z)
+            poly(
+                [
+                    proj(-halfW * 0.42, groundY + 2.5 * s, halfL + 0.2),
+                    proj(halfW * 0.42, groundY + 2.5 * s, halfL + 0.2),
+                    proj(halfW * 0.42, groundY + 7.5 * s, halfL + 0.2),
+                    proj(-halfW * 0.42, groundY + 7.5 * s, halfL + 0.2)
+                ],
+                '#1e293b',
+                null
+            );
+            // Left & Right Headlights
+            [
+                [-halfW * 0.82, -halfW * 0.50],
+                [halfW * 0.50, halfW * 0.82]
+            ].forEach(([hx1, hx2]) => {
+                poly(
+                    [
+                        proj(hx1, groundY + 4 * s, halfL + 0.3),
+                        proj(hx2, groundY + 4 * s, halfL + 0.3),
+                        proj(hx2, groundY + 8 * s, halfL + 0.3),
+                        proj(hx1, groundY + 8 * s, halfL + 0.3)
+                    ],
+                    '#fef08a',
+                    '#ca8a04',
+                    0.8
+                );
+            });
+
+            // 6. Visible Side Wheels (+x) drawn over wheel arches
+            if (v.id === 'bus') {
+                drawWheel(halfW + 1, halfL * 0.58, wheelR);
+                drawWheel(halfW + 1, -halfL * 0.22, wheelR);
+                drawWheel(halfW + 1, -halfL * 0.62, wheelR);
+            } else {
+                drawWheel(halfW + 1, halfL * 0.54, wheelR);
+                drawWheel(halfW + 1, -halfL * 0.54, wheelR);
+            }
+
+            context.restore();
+        }
+
+        // ==========================================
+        // 6. VEHICLE SELECTION CARDS & METERS
+        // ==========================================
+        function renderVehicleCards() {
+            document.getElementById('menuHighScore').textContent = `${highScore} pts`;
+            const grid = document.getElementById('vehicleGrid');
+            grid.innerHTML = '';
+
+            VEHICLES.forEach((v) => {
+                const isSelected = v.id === selectedVehicle.id;
+                const card = document.createElement('div');
+                card.className = `vehicle-card relative cursor-pointer rounded-xl p-3.5 bg-white border-2 ${
+                    isSelected ? 'selected' : 'border-slate-300 hover:border-slate-500'
+                } flex flex-col justify-between`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-1 mb-2">
+                            <span class="text-sm font-extrabold text-slate-900">${v.name}</span>
+                            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${v.sizeCode}</span>
+                        </div>
+
+                        <!-- 3D Isometric Showroom Stage -->
+                        <div class="h-36 w-full rounded-lg bg-gradient-to-b from-sky-100 via-slate-100 to-slate-200 border border-slate-300 flex items-center justify-center relative overflow-hidden">
+                            <div class="absolute bottom-0 inset-x-0 h-14 bg-[#334155] border-t-2 border-slate-400"></div>
+                            <canvas width="160" height="142" data-vehicle-canvas="${v.id}" class="relative z-10"></canvas>
+                        </div>
+
+                        <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">${v.description}</p>
+                    </div>
+
+                    <!-- Clean Specs Footer -->
+                    <div class="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-700">
+                        <span>${Math.round(v.maxSpeed * 13.5)} km/h</span>
+                        <span title="Durability">${'❤️'.repeat(v.maxLives)}</span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    sound.init();
+                    sound.select();
+                    selectedVehicle = v;
+                    renderVehicleCards();
+                });
+
+                grid.appendChild(card);
+
+                const miniCanvas = card.querySelector(`canvas[data-vehicle-canvas="${v.id}"]`);
+                const mCtx = miniCanvas.getContext('2d');
+                drawIsometric3DVehicle(mCtx, v, miniCanvas.width, miniCanvas.height);
+            });
+        }
+
+        // ==========================================
+        // 7. ROAD & CURVATURE GEOMETRY
+        // ==========================================
+        function getRoadMetrics() {
+            const width = Math.min(430, Math.max(255, canvas.width * 0.64));
+            const laneCount = 3;
+            const laneWidth = width / laneCount;
+            return { width, laneCount, laneWidth };
+        }
+
+        function getRoadCenterX(screenY) {
+            const baseCenterX = canvas.width / 2;
+            const maxBend = Math.max(0, (canvas.width - getRoadMetrics().width) * 0.36);
+            if (maxBend < 8) return baseCenterX;
+
+            const worldY = state.worldDistance + (canvas.height - screenY);
+            // Smooth, natural country highway curves combining gentle long bends and S-curves
+            const primaryCurve = Math.sin(worldY * 0.0011) * 0.68;
+            const secondaryCurve = Math.sin(worldY * 0.0024 + 1.2) * 0.32;
+            // Ease curves in gently from the starting line
+            const introEase = Math.min(1, Math.max(0, (worldY - 220) / 700));
+
+            return baseCenterX + (primaryCurve + secondaryCurve) * maxBend * introEase;
+        }
+
+        function getPlayerVerticalBounds() {
+            const minRestingY = canvas.height - Math.max(125, state.player.height * 0.9);
+            const restingY = Math.min(canvas.height * 0.78, minRestingY);
+            const forwardY = Math.max(state.player.height * 0.8 + 20, canvas.height * 0.38);
+            const brakeY = Math.min(canvas.height - state.player.height * 0.65, restingY + 26);
+            return { restingY, forwardY, brakeY };
+        }
+
+        function resizeCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+
+                const { restingY } = getPlayerVerticalBounds();
+                if (state.player.y === 0) {
+                    state.player.y = restingY;
+                } else {
+                    state.player.y = Math.min(restingY, state.player.y);
+                }
+                if (state.player.x === 0) {
+                    state.player.x = getRoadCenterX(state.player.y);
+                }
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==========================================
+        // 8. START & RESET GAME
+        // ==========================================
+        function startGame() {
+            sound.init();
+            sound.select();
+
+            state.paused = false;
+            state.pausedForQuiz = false;
+            state.score = 0;
+            state.lives = selectedVehicle.maxLives;
+            state.maxLives = selectedVehicle.maxLives;
+            state.hasShield = false;
+            state.slowTimer = 0;
+            state.offRoadTimer = 0;
+            state.invulnerableTimer = 45;
+            state.currentSpeed = selectedVehicle.cruiseSpeed;
+            state.isBraking = false;
+            state.isAccelerating = false;
+            state.worldDistance = 0;
+            state.difficultyScale = 1.0;
+
+            state.player.width = selectedVehicle.width;
+            state.player.height = selectedVehicle.height;
+            const { restingY } = getPlayerVerticalBounds();
+            state.player.y = restingY;
+            state.player.x = getRoadCenterX(state.player.y);
+            state.player.tilt = 0;
+
+            state.obstacles = [];
+            state.quizzes = [];
+            state.windLines = [];
+            state.spawnTimer = 0;
+            state.quizSpawnTimer = 150;
+
+            state.usedQuestions = [];
+            state.practicedQuestions = [];
+
+            initSceneryTrees();
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            quizModal.classList.add('hidden');
+
+            gameHud.classList.remove('hidden');
+            canvasContainer.classList.remove('hidden');
+
+            resizeCanvas();
+            state.player.y = getPlayerVerticalBounds().restingY;
+            state.player.x = getRoadCenterX(state.player.y);
+            updateHUD();
+
+            state.running = true;
+            requestAnimationFrame(gameLoop);
+        }
+
+        function initSceneryTrees() {
+            state.sceneryTrees = [];
+            const count = 24;
+            for (let i = 0; i < count; i++) {
+                state.sceneryTrees.push({
+                    side: i % 2 === 0 ? -1 : 1,
+                    offsetFromEdge: 32 + Math.random() * 190,
+                    y: (canvas.height / count) * i + Math.random() * 40,
+                    radius: 16 + Math.random() * 14,
+                    shade: Math.random() > 0.5 ? '#3f732c' : '#4a8336'
+                });
+            }
+        }
+
+        // ==========================================
+        // 9. QUIZ MODAL LOGIC (ENGLISH LEVEL 1)
+        // ==========================================
+        function getNextEnglishQuestion() {
+            if (state.usedQuestions.length >= ENGLISH_QUESTIONS.length) {
+                state.usedQuestions = [];
+            }
+            const available = ENGLISH_QUESTIONS.map((_, idx) => idx).filter(i => !state.usedQuestions.includes(i));
+            const chosenIndex = available[Math.floor(Math.random() * available.length)];
+            state.usedQuestions.push(chosenIndex);
+            return ENGLISH_QUESTIONS[chosenIndex];
+        }
+
+        function triggerEnglishCheckpoint() {
+            state.pausedForQuiz = true;
+            state.keys.left = false;
+            state.keys.right = false;
+            state.keys.up = false;
+            state.keys.down = false;
+            sound.quizOpen();
+
+            const q = getNextEnglishQuestion();
+            const categoryEl = document.getElementById('quizCategory');
+            const questionEl = document.getElementById('quizQuestion');
+            const optionsEl = document.getElementById('quizOptions');
+            const explanationEl = document.getElementById('quizExplanation');
+            const continueBtn = document.getElementById('continueAfterQuizBtn');
+
+            categoryEl.textContent = q.category;
+            questionEl.textContent = q.question;
+            optionsEl.innerHTML = '';
+            explanationEl.classList.add('hidden');
+            continueBtn.classList.add('hidden');
+
+            let answered = false;
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition flex items-center gap-3 text-sm font-medium text-slate-800 cursor-pointer';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">
+                        ${idx + 1}
+                    </span>
+                    <span>${optText}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    if (answered) return;
+                    answered = true;
+
+                    const isCorrect = idx === q.correctIndex;
+                    const allBtns = optionsEl.querySelectorAll('button');
+
+                    allBtns.forEach((b, bIdx) => {
+                        b.disabled = true;
+                        b.classList.remove('hover:bg-blue-50', 'hover:border-blue-300');
+                        if (bIdx === q.correctIndex) {
+                            b.classList.remove('bg-slate-50', 'border-slate-200');
+                            b.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-900', 'font-semibold');
+                        } else if (bIdx === idx && !isCorrect) {
+                            b.classList.remove('bg-slate-50', 'border-slate-200');
+                            b.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900');
+                        } else {
+                            b.classList.add('opacity-50');
+                        }
+                    });
+
+                    state.practicedQuestions.push({
+                        question: q.question,
+                        correctAnswer: q.options[q.correctIndex],
+                        isCorrect
+                    });
+
+                    explanationEl.classList.remove('hidden');
+                    if (isCorrect) {
+                        sound.correct();
+                        state.score += 350;
+                        state.hasShield = true;
+                        explanationEl.className = 'mt-4 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+                        explanationEl.innerHTML = `<strong>✓ Correct! (+350 pts & Protective Shield)</strong><br>${q.explanation}`;
+                    } else {
+                        sound.wrong();
+                        state.score += 50;
+                        explanationEl.className = 'mt-4 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-amber-50 border border-amber-200 text-amber-950';
+                        explanationEl.innerHTML = `<strong>Not quite! (+50 pts for trying)</strong><br>${q.explanation}`;
+                    }
+
+                    updateHUD();
+                    continueBtn.classList.remove('hidden');
+                });
+
+                optionsEl.appendChild(btn);
+            });
+
+            quizModal.classList.remove('hidden');
+        }
+
+        function resumeFromQuiz() {
+            quizModal.classList.add('hidden');
+            state.pausedForQuiz = false;
+            state.invulnerableTimer = 85;
+            showToast(state.hasShield ? '🛡️ Protective shield active!' : 'Eyes on the road!');
+        }
+
+        // ==========================================
+        // 10. OBSTACLES & ENGLISH CHECKPOINT SPAWNER
+        // ==========================================
+        function spawnObstacle() {
+            const road = getRoadMetrics();
+            const lane = Math.floor(Math.random() * road.laneCount);
+            const laneOffset = (lane - 1) * road.laneWidth;
+
+            const roll = Math.random();
+            let obs;
+
+            if (roll < 0.44) {
+                const trafficModels = [
+                    { w: 34, h: 62, color: '#64748b', roof: '#94a3b8', speed: 2.3 + Math.random() * 1.1 },
+                    { w: 38, h: 72, color: '#e2e8f0', roof: '#f8fafc', speed: 2.6 + Math.random() * 1.2 },
+                    { w: 42, h: 78, color: '#475569', roof: '#64748b', speed: 2.0 + Math.random() * 1.0 }
+                ];
+                const t = trafficModels[Math.floor(Math.random() * trafficModels.length)];
+                obs = {
+                    type: 'car',
+                    lane,
+                    laneOffset,
+                    y: -90,
+                    width: t.w,
+                    height: t.h,
+                    color: t.color,
+                    roof: t.roof,
+                    speed: t.speed
+                };
+            } else if (roll < 0.68) {
+                obs = {
+                    type: 'cones',
+                    lane,
+                    laneOffset,
+                    y: -50,
+                    width: 48,
+                    height: 24,
+                    speed: 0
+                };
+            } else if (roll < 0.85) {
+                obs = {
+                    type: 'puddle',
+                    lane,
+                    laneOffset,
+                    y: -50,
+                    width: 46,
+                    height: 32,
+                    speed: 0
+                };
+            } else {
+                const shoulderSide = Math.random() > 0.5 ? 1 : -1;
+                obs = {
+                    type: 'rock',
+                    lane,
+                    laneOffset: shoulderSide * (road.laneWidth * 1.12),
+                    y: -50,
+                    width: 34,
+                    height: 30,
+                    speed: 0
+                };
+            }
+
+            const tooClose = state.obstacles.some(o => Math.abs(o.laneOffset - obs.laneOffset) < 42 && o.y < 140);
+            const nearQuiz = state.quizzes.some(q => Math.abs(q.laneOffset - obs.laneOffset) < 45 && q.y < 150);
+            if (!tooClose && !nearQuiz) {
+                state.obstacles.push(obs);
+            }
+        }
+
+        function spawnEnglishCheckpoint() {
+            const road = getRoadMetrics();
+            const lane = Math.floor(Math.random() * road.laneCount);
+            const laneOffset = (lane - 1) * road.laneWidth;
+
+            const blocked = state.obstacles.some(o => Math.abs(o.laneOffset - laneOffset) < 45 && o.y < 150);
+            if (blocked) return;
+
+            state.quizzes.push({
+                lane,
+                laneOffset,
+                y: -60,
+                width: 58,
+                height: 38
+            });
+        }
+
+        // ==========================================
+        // 11. UPDATE LOOP & COLLISIONS
+        // ==========================================
+        function update() {
+            if (!state.running || state.paused || state.pausedForQuiz) return;
+
+            const road = getRoadMetrics();
+            state.difficultyScale = 1 + Math.min(0.65, state.score / 12000);
+
+            const cruiseTarget = selectedVehicle.cruiseSpeed * state.difficultyScale;
+            const minTarget = selectedVehicle.minSpeed;
+            const maxTarget = selectedVehicle.maxSpeed * (1 + (state.difficultyScale - 1) * 0.65);
+
+            state.isBraking = false;
+            state.isAccelerating = false;
+
+            if (state.keys.down) {
+                state.isBraking = true;
+                state.currentSpeed = Math.max(minTarget, state.currentSpeed - selectedVehicle.brakeRate);
+            } else if (state.keys.up) {
+                state.isAccelerating = true;
+                state.currentSpeed = Math.min(maxTarget, state.currentSpeed + selectedVehicle.accelRate);
+            } else {
+                const diff = cruiseTarget - state.currentSpeed;
+                state.currentSpeed += diff * 0.035;
+            }
+
+            // Smoothly advance vehicle forward up the screen when accelerating (up to ~38% screen height)
+            // and drift smoothly back toward the lower resting position (~78% screen height) when coasting or braking
+            const verticalBounds = getPlayerVerticalBounds();
+            const speedSpan = Math.max(0.5, maxTarget - cruiseTarget);
+            const accelProgress = Math.max(0, Math.min(1, (state.currentSpeed - cruiseTarget) / speedSpan));
+
+            let targetPlayerY = verticalBounds.restingY - accelProgress * (verticalBounds.restingY - verticalBounds.forwardY);
+            if (state.isBraking) {
+                const brakeSpan = Math.max(0.5, cruiseTarget - minTarget);
+                const brakeProgress = Math.max(0, Math.min(1, (cruiseTarget - state.currentSpeed) / brakeSpan));
+                targetPlayerY = verticalBounds.restingY + brakeProgress * (verticalBounds.brakeY - verticalBounds.restingY);
+            }
+
+            const prevRoadCenterAtPlayer = getRoadCenterX(state.player.y);
+            state.player.y += (targetPlayerY - state.player.y) * 0.032;
+
+            const roadCenterAtPlayer = getRoadCenterX(state.player.y);
+            // Keep lateral lane alignment natural as the vehicle moves up and down through curves
+            state.player.x += (roadCenterAtPlayer - prevRoadCenterAtPlayer);
+
+            const roadHalfWidth = road.width / 2;
+            const distFromCenter = Math.abs(state.player.x - roadCenterAtPlayer);
+
+            if (distFromCenter > roadHalfWidth - state.player.width * 0.25) {
+                state.offRoadTimer = 8;
+                state.currentSpeed *= 0.965;
+            } else if (state.offRoadTimer > 0) {
+                state.offRoadTimer--;
+            }
+
+            if (state.slowTimer > 0) {
+                state.slowTimer--;
+            }
+            if (state.invulnerableTimer > 0) {
+                state.invulnerableTimer--;
+            }
+
+            const effectiveSpeed = state.slowTimer > 0 ? state.currentSpeed * 0.65 : state.currentSpeed;
+            state.worldDistance += effectiveSpeed;
+            state.score += Math.round(effectiveSpeed * 0.45);
+
+            // Lateral steering
+            const steerDir = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+            const steerAgility = selectedVehicle.steerSpeed * (state.offRoadTimer > 0 ? 0.72 : 1.0);
+            state.player.x += steerDir * steerAgility;
+
+            const maxAllowedOffset = roadHalfWidth + 28;
+            state.player.x = Math.max(
+                roadCenterAtPlayer - maxAllowedOffset,
+                Math.min(roadCenterAtPlayer + maxAllowedOffset, state.player.x)
+            );
+
+            // Smooth steering tilt
+            const targetTilt = steerDir * 0.085;
+            state.player.tilt += (targetTilt - state.player.tilt) * 0.22;
+
+            // Update scenery trees
+            state.sceneryTrees.forEach(tree => {
+                tree.y += effectiveSpeed;
+                if (tree.y - tree.radius > canvas.height + 20) {
+                    tree.y = -40 - Math.random() * 60;
+                    tree.offsetFromEdge = 32 + Math.random() * 190;
+                }
+            });
+
+            // Wind lines when accelerating near top speed
+            if (state.isAccelerating && Math.random() < 0.45) {
+                state.windLines.push({
+                    x: Math.random() * canvas.width,
+                    y: -20,
+                    len: 18 + Math.random() * 26,
+                    speed: effectiveSpeed * 1.45
+                });
+            }
+            for (let i = state.windLines.length - 1; i >= 0; i--) {
+                state.windLines[i].y += state.windLines[i].speed;
+                if (state.windLines[i].y > canvas.height + 30) {
+                    state.windLines.splice(i, 1);
+                }
+            }
+
+            // Spawn obstacles & English quiz checkpoints
+            state.spawnTimer -= effectiveSpeed;
+            if (state.spawnTimer <= 0) {
+                spawnObstacle();
+                state.spawnTimer = Math.max(155, 290 - state.difficultyScale * 65);
+            }
+
+            state.quizSpawnTimer -= effectiveSpeed;
+            if (state.quizSpawnTimer <= 0) {
+                spawnEnglishCheckpoint();
+                state.quizSpawnTimer = 540 + Math.random() * 180;
+            }
+
+            // Update & check English Quiz checkpoints
+            for (let i = state.quizzes.length - 1; i >= 0; i--) {
+                const q = state.quizzes[i];
+                q.y += effectiveSpeed;
+                const qx = getRoadCenterX(q.y) + q.laneOffset;
+
+                if (checkBoxOverlap(state.player.x, state.player.y, state.player.width, state.player.height, qx, q.y, q.width, q.height)) {
+                    state.quizzes.splice(i, 1);
+                    triggerEnglishCheckpoint();
+                    return;
+                }
+
+                if (q.y - q.height > canvas.height + 50) {
+                    state.quizzes.splice(i, 1);
+                }
+            }
+
+            // Update & check obstacles
+            for (let i = state.obstacles.length - 1; i >= 0; i--) {
+                const obs = state.obstacles[i];
+                obs.y += effectiveSpeed - (obs.speed || 0);
+                const ox = getRoadCenterX(obs.y) + obs.laneOffset;
+
+                if (checkBoxOverlap(
+                    state.player.x,
+                    state.player.y,
+                    state.player.width * 0.84,
+                    state.player.height * 0.86,
+                    ox,
+                    obs.y,
+                    obs.width * 0.86,
+                    obs.height * 0.86
+                )) {
+                    if (obs.type === 'puddle') {
+                        if (state.slowTimer === 0) {
+                            sound.splash();
+                            state.slowTimer = 75;
+                            showToast('💦 Water puddle! Slowed down briefly');
+                        }
+                    } else if (state.invulnerableTimer <= 0) {
+                        state.obstacles.splice(i, 1);
+                        handleHazardCollision();
+                        continue;
+                    }
+                }
+
+                if (obs.y - obs.height > canvas.height + 80) {
+                    state.obstacles.splice(i, 1);
+                }
+            }
+
+            updateHUD();
+        }
+
+        function checkBoxOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+            return (
+                Math.abs(ax - bx) * 2 < aw + bw &&
+                Math.abs(ay - by) * 2 < ah + bh
+            );
+        }
+
+        function handleHazardCollision() {
+            if (state.hasShield) {
+                state.hasShield = false;
+                state.invulnerableTimer = 85;
+                sound.select();
+                showToast('🛡️ Protective shield absorbed the impact!');
+                updateHUD();
+                return;
+            }
+
+            sound.bump();
+            state.lives--;
+            state.invulnerableTimer = 95;
+            updateHUD();
+
+            if (state.lives <= 0) {
+                endGame();
+            } else {
+                showToast(`⚠️ Collision! ${state.lives} ${state.lives === 1 ? 'heart' : 'hearts'} remaining`);
+            }
+        }
+
+        // ==========================================
+        // 12. 2D CANVAS RENDERING (DAYLIGHT HIGHWAY)
+        // ==========================================
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const road = getRoadMetrics();
+            const halfRoad = road.width / 2;
+
+            // 1. Grass background with subtle mowing stripes
+            ctx.fillStyle = '#5c8d46';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const stripeHeight = 56;
+            const stripeOffset = state.worldDistance % (stripeHeight * 2);
+            ctx.fillStyle = '#558440';
+            for (let y = -stripeHeight * 2 + stripeOffset; y < canvas.height + stripeHeight; y += stripeHeight * 2) {
+                ctx.fillRect(0, y, canvas.width, stripeHeight);
+            }
+
+            // 2. Curving Asphalt Highway & Shoulders
+            const sliceStep = 14;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            for (let y = -sliceStep; y <= canvas.height + sliceStep; y += sliceStep) {
+                const cx = getRoadCenterX(y);
+                const x = cx - halfRoad - 10;
+                if (y === -sliceStep) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            for (let y = canvas.height + sliceStep; y >= -sliceStep; y -= sliceStep) {
+                const cx = getRoadCenterX(y);
+                ctx.lineTo(cx + halfRoad + 10, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Main dark slate asphalt
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            for (let y = -sliceStep; y <= canvas.height + sliceStep; y += sliceStep) {
+                const cx = getRoadCenterX(y);
+                const x = cx - halfRoad;
+                if (y === -sliceStep) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            for (let y = canvas.height + sliceStep; y >= -sliceStep; y -= sliceStep) {
+                const cx = getRoadCenterX(y);
+                ctx.lineTo(cx + halfRoad, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Solid outer edge lines
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3;
+            [-halfRoad + 5, halfRoad - 5].forEach(edgeOffset => {
+                ctx.beginPath();
+                for (let y = -sliceStep; y <= canvas.height + sliceStep; y += sliceStep) {
+                    const x = getRoadCenterX(y) + edgeOffset;
+                    if (y === -sliceStep) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            });
+
+            // Dashed lane dividers following road curve
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+            ctx.lineWidth = 3;
+            const dashPeriod = 54;
+            const dashLen = 26;
+            const startWorldY = Math.floor(state.worldDistance / dashPeriod) * dashPeriod;
+            const endWorldY = state.worldDistance + canvas.height + dashPeriod;
+
+            [-road.laneWidth / 2, road.laneWidth / 2].forEach(laneDivOffset => {
+                for (let wy = startWorldY; wy <= endWorldY; wy += dashPeriod) {
+                    const sy1 = canvas.height - (wy - state.worldDistance);
+                    const sy2 = sy1 - dashLen;
+                    ctx.beginPath();
+                    ctx.moveTo(getRoadCenterX(sy1) + laneDivOffset, sy1);
+                    ctx.lineTo(getRoadCenterX(sy2) + laneDivOffset, sy2);
+                    ctx.stroke();
+                }
+            });
+
+            // 3. Roadside Trees
+            state.sceneryTrees.forEach(tree => {
+                const roadCenter = getRoadCenterX(tree.y);
+                const tx = roadCenter + tree.side * (halfRoad + tree.offsetFromEdge);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                ctx.beginPath();
+                ctx.arc(tx + 5, tree.y + 6, tree.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = tree.shade;
+                ctx.beginPath();
+                ctx.arc(tx, tree.y, tree.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.beginPath();
+                ctx.arc(tx - tree.radius * 0.25, tree.y - tree.radius * 0.25, tree.radius * 0.55, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 4. English Quiz Checkpoints on the Road
+            state.quizzes.forEach(q => {
+                const qx = getRoadCenterX(q.y) + q.laneOffset;
+                ctx.save();
+                ctx.translate(qx, q.y);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+                ctx.beginPath();
+                ctx.roundRect(-q.width / 2 + 2, -q.height / 2 + 3, q.width, q.height, 8);
+                ctx.fill();
+
+                ctx.fillStyle = '#2563eb';
+                ctx.beginPath();
+                ctx.roundRect(-q.width / 2, -q.height / 2, q.width, q.height, 8);
+                ctx.fill();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 9px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('ENGLISH', 0, -5);
+                ctx.fillText('QUIZ', 0, 6);
+
+                ctx.restore();
+            });
+
+            // 5. Road Hazards & Traffic
+            state.obstacles.forEach(obs => {
+                const ox = getRoadCenterX(obs.y) + obs.laneOffset;
+
+                if (obs.type === 'car') {
+                    drawTopDownVehicle(
+                        ctx,
+                        { id: 'sedan', bodyColor: obs.color, roofColor: obs.roof },
+                        ox,
+                        obs.y,
+                        obs.width,
+                        obs.height,
+                        { isTraffic: true }
+                    );
+                } else if (obs.type === 'cones') {
+                    [-14, 0, 14].forEach(cx => {
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                        ctx.beginPath();
+                        ctx.arc(ox + cx + 2, obs.y + 3, 7, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#f97316';
+                        ctx.beginPath();
+                        ctx.arc(ox + cx, obs.y, 7, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(ox + cx, obs.y, 3.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                } else if (obs.type === 'puddle') {
+                    ctx.save();
+                    ctx.translate(ox, obs.y);
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, obs.width / 2, obs.height / 2, 0.18, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (obs.type === 'rock') {
+                    ctx.save();
+                    ctx.translate(ox, obs.y);
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+                    ctx.beginPath();
+                    ctx.arc(3, 4, 14, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.beginPath();
+                    ctx.moveTo(-14, -4);
+                    ctx.lineTo(-4, -14);
+                    ctx.lineTo(12, -10);
+                    ctx.lineTo(15, 6);
+                    ctx.lineTo(2, 14);
+                    ctx.lineTo(-12, 9);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+
+            // 6. Player Vehicle (blinks softly during post-hit invulnerability)
+            const blinkHide = state.invulnerableTimer > 0 && Math.floor(state.invulnerableTimer / 6) % 2 === 1;
+            if (!blinkHide) {
+                const shakeX = state.offRoadTimer > 0 ? (Math.random() - 0.5) * 4 : 0;
+                drawTopDownVehicle(
+                    ctx,
+                    selectedVehicle,
+                    state.player.x + shakeX,
+                    state.player.y,
+                    state.player.width,
+                    state.player.height,
+                    {
+                        hasShield: state.hasShield,
+                        tilt: state.player.tilt,
+                        isBraking: state.isBraking,
+                        isAccelerating: state.isAccelerating
+                    }
+                );
+            }
+
+            // 7. Subtle Speed Wind Lines on High Acceleration
+            if (state.windLines.length > 0) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+                ctx.lineWidth = 1.5;
+                state.windLines.forEach(line => {
+                    ctx.beginPath();
+                    ctx.moveTo(line.x, line.y);
+                    ctx.lineTo(line.x, line.y + line.len);
+                    ctx.stroke();
+                });
+            }
+        }
+
+        function gameLoop() {
+            if (!state.running) return;
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 13. HUD, TOASTS & GAME OVER FLOW
+        // ==========================================
+        function updateHUD() {
+            document.getElementById('hudScore').textContent = state.score.toLocaleString();
+            const km = (state.worldDistance / 1800).toFixed(1);
+            document.getElementById('hudDistance').textContent = km;
+            document.getElementById('hudSpeed').textContent = Math.round(state.currentSpeed * 13.5);
+
+            const correctCount = state.practicedQuestions.filter(q => q.isCorrect).length;
+            document.getElementById('hudEnglishCount').textContent = `${correctCount} / ${state.practicedQuestions.length}`;
+
+            const shieldBadge = document.getElementById('hudShieldBadge');
+            if (state.hasShield) {
+                shieldBadge.classList.remove('hidden');
+            } else {
+                shieldBadge.classList.add('hidden');
+            }
+
+            document.getElementById('hudVehiclePill').textContent = `${selectedVehicle.name} (${selectedVehicle.sizeCode})`;
+
+            const fullHearts = '❤️'.repeat(Math.max(0, state.lives));
+            const emptyHearts = '🤍'.repeat(Math.max(0, state.maxLives - state.lives));
+            document.getElementById('hudLives').textContent = fullHearts + emptyHearts;
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            banner.textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 2200);
+        }
+
+        function endGame() {
+            state.running = false;
+            if (state.score > highScore) {
+                highScore = state.score;
+                localStorage.setItem('highway_english_2d_highscore', String(highScore));
+            }
+
+            const km = (state.worldDistance / 1800).toFixed(1);
+            const correctCount = state.practicedQuestions.filter(q => q.isCorrect).length;
+
+            document.getElementById('gameOverVehicleText').textContent = `Vehicle: ${selectedVehicle.name} (${selectedVehicle.sizeCode})`;
+            document.getElementById('finalScore').textContent = state.score.toLocaleString();
+            document.getElementById('finalDistance').textContent = `${km} km`;
+            document.getElementById('finalHighScore').textContent = highScore.toLocaleString();
+            document.getElementById('finalEnglishStats').textContent = `${correctCount} / ${state.practicedQuestions.length}`;
+
+            const summaryList = document.getElementById('englishSummaryList');
+            summaryList.innerHTML = '';
+
+            if (state.practicedQuestions.length === 0) {
+                summaryList.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-center">
+                        No English Quiz checkpoints were reached on this drive. Steer into the blue <strong>ENGLISH QUIZ</strong> pads next time!
+                    </div>
+                `;
+            } else {
+                state.practicedQuestions.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = `p-2.5 rounded-xl border ${
+                        item.isCorrect
+                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                            : 'bg-amber-50/70 border-amber-200 text-amber-950'
+                    }`;
+                    row.innerHTML = `
+                        <div class="font-semibold">${item.isCorrect ? '✓' : '•'} ${item.question}</div>
+                        <div class="text-[11px] opacity-80 mt-0.5">Correct answer: <strong>${item.correctAnswer}</strong></div>
+                    `;
+                    summaryList.appendChild(row);
+                });
+            }
+
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function returnToGarage() {
+            state.running = false;
+            state.paused = false;
+            state.pausedForQuiz = false;
+
+            gameHud.classList.add('hidden');
+            canvasContainer.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            quizModal.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+
+            renderVehicleCards();
+            startScreen.classList.remove('hidden');
+        }
+
+        function togglePause() {
+            if (!state.running || state.pausedForQuiz) return;
+            state.paused = !state.paused;
+            if (state.paused) {
+                pauseOverlay.classList.remove('hidden');
+                document.getElementById('pauseBtn').textContent = '▶ Resume';
+            } else {
+                pauseOverlay.classList.add('hidden');
+                document.getElementById('pauseBtn').textContent = '⏸ Pause';
+            }
+        }
+
+        // ==========================================
+        // 14. EVENT LISTENERS & CONTROLS
+        // ==========================================
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        document.getElementById('playAgainBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        document.getElementById('changeVehicleBtn').addEventListener('click', returnToGarage);
+        document.getElementById('pauseToMenuBtn').addEventListener('click', returnToGarage);
+        document.getElementById('pauseBtn').addEventListener('click', togglePause);
+        document.getElementById('resumeBtn').addEventListener('click', togglePause);
+        document.getElementById('continueAfterQuizBtn').addEventListener('click', resumeFromQuiz);
+
+        document.getElementById('muteBtn').addEventListener('click', (e) => {
+            sound.init();
+            sound.muted = !sound.muted;
+            e.currentTarget.textContent = sound.muted ? '🔇' : '🔊';
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (state.pausedForQuiz) {
+                if (['1', '2', '3', '4'].includes(e.key)) {
+                    const idx = parseInt(e.key, 10) - 1;
+                    const btns = document.querySelectorAll('#quizOptions button');
+                    if (btns[idx] && !btns[idx].disabled) {
+                        btns[idx].click();
+                    }
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    const contBtn = document.getElementById('continueAfterQuizBtn');
+                    if (!contBtn.classList.contains('hidden')) {
+                        e.preventDefault();
+                        resumeFromQuiz();
+                    }
+                }
+                return;
+            }
+
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = true;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = true;
+            if (e.key === 'p' || e.key === 'P') togglePause();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = false;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = false;
+        });
+
+        // Mobile Touch Controls
+        function bindHoldButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const startHold = (e) => {
+                e.preventDefault();
+                state.keys[keyName] = true;
+            };
+            const endHold = (e) => {
+                e.preventDefault();
+                state.keys[keyName] = false;
+            };
+            btn.addEventListener('touchstart', startHold, { passive: false });
+            btn.addEventListener('touchend', endHold, { passive: false });
+            btn.addEventListener('touchcancel', endHold, { passive: false });
+            btn.addEventListener('mousedown', startHold);
+            btn.addEventListener('mouseup', endHold);
+            btn.addEventListener('mouseleave', endHold);
+        }
+
+        bindHoldButton('btnLeft', 'left');
+        bindHoldButton('btnRight', 'right');
+        bindHoldButton('btnGas', 'up');
+        bindHoldButton('btnBrake', 'down');
+
+        // Initialize Garage on Page Load
+        window.addEventListener('load', () => {
+            renderVehicleCards();
+        });
+    </script>
+</body>
+</html>
